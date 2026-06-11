@@ -43,7 +43,15 @@ export default async function ElectionDetailPage({ params }: Props) {
 
         <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
           <h1 className="text-2xl font-bold text-gray-900">{election.name}</h1>
-          <DeleteElectionButton electionId={id} />
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/admin/elections/${id}/voters`}
+              className="text-sm px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50"
+            >
+              Manage Voters
+            </Link>
+            <DeleteElectionButton electionId={id} />
+          </div>
         </div>
 
         <div className="bg-white border border-gray-200 rounded-lg p-6 space-y-6">

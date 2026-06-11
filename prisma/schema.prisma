@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ElectionStatus {
+  DRAFT
+  OPEN
+  PAUSED
+  CLOSED
+}
+
+enum AdminRole {
+  ADMIN
+  SUPER_ADMIN
+}
+
+model Election {
+  id               String         @id @default(cuid())
+  name             String
+  description      String?
+  startAt          DateTime
+  endAt            DateTime
+  status           ElectionStatus @default(DRAFT)
+  resultsDeclaimed Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  positions Position[]
+  voters    Voter[]
+  votes     Vote[]
+  auditLogs AuditLog[]
+}
+
+model Position {
+  id         String   @id @default(cuid())
+  electionId String
+  name       String
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  election   Election    @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  candidates Candidate[]
+  votes      Vote[]
+}
+
+model Candidate {
+  id         String   @id @default(cuid())
+  positionId String
+  name       String
+  class      String
+  photoUrl   String?
+  createdAt  DateTime @default(now())
+
+  position Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  votes    Vote[]
+}
+
+model Voter {
+  id         String    @id @default(cuid())
+  electionId String
+  votingId   String
+  name       String
+  class      String
+  hasVoted   Boolean   @default(false)
+  votedAt    DateTime?
+  createdAt  DateTime  @default(now())
+
+  election Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+
+  @@unique([electionId, votingId])
+  @@index([electionId])
+}
+
+model Vote {
+  id          String   @id @default(cuid())
+  electionId  String
+  positionId  String
+  candidateId String
+  createdAt   DateTime @default(now())
+
+  election  Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  position  Position  @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([electionId])
+  @@index([candidateId])
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(ADMIN)
+  createdAt    DateTime  @default(now())
+
+  auditLogs AuditLog[]
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  electionId String?
+  actorId    String?
+  actorEmail String
+  action     String
+  target     String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  election Election?  @relation(fields: [electionId], references: [id], onDelete: SetNull)
+  actor    AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([electionId])
+  @@index([createdAt])
+}
